@@ -1,0 +1,398 @@
+import React, { useState, useEffect } from 'react';
+import { Camera, Upload, Check, Loader, FileText } from 'lucide-react';
+
+export default function ExpedienteElectronico() {
+  const [status, setStatus] = useState('☁️ Cargando...');
+  const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('trayectoria');
+  const [data, setData] = useState({
+    logo: null,
+    photo: null,
+    sig1: null,
+    sig2: null,
+    sig3: null,
+    sig4: null,
+    sig5: null,
+    doc1: null,
+    doc2: null,
+    doc3: null,
+    doc4: null,
+    doc5: null,
+    doc6: null,
+    doc7: null,
+    doc8: null,
+    doc9: null,
+    doc10: null,
+    doc11: null,
+  });
+
+  useEffect(() => {
+    loadAllData();
+  }, []);
+
+  const loadAllData = async () => {
+    try {
+      const keys = Object.keys(data);
+      for (const key of keys) {
+        const result = await window.storage.get(`babel-${key}`, true);
+        if (result?.value) {
+          setData(prev => ({ ...prev, [key]: result.value }));
+        }
+      }
+      setStatus('☁️ Sincronizado');
+    } catch (err) {
+      setStatus('⚠️ Error al cargar');
+    }
+  };
+
+  const saveData = async (key, value) => {
+    setLoading(true);
+    setStatus('💾 Guardando...');
+    try {
+      await window.storage.set(`babel-${key}`, value, true);
+      setData(prev => ({ ...prev, [key]: value }));
+      setStatus('✓ Guardado');
+      setTimeout(() => setStatus('☁️ Sincronizado'), 2000);
+    } catch (err) {
+      setStatus('❌ Error');
+    }
+    setLoading(false);
+  };
+
+  const handleFileUpload = async (key, e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      await saveData(key, event.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const ImageUpload = ({ id, label, imgKey, icon: Icon = Upload }) => (
+    <div className="relative">
+      <input
+        type="file"
+        id={id}
+        accept="image/*"
+        onChange={(e) => handleFileUpload(imgKey, e)}
+        className="hidden"
+      />
+      <label
+        htmlFor={id}
+        className="flex items-center justify-center w-full h-24 border-2 border-dashed border-orange-400 rounded-lg cursor-pointer hover:bg-orange-50 transition-colors overflow-hidden"
+      >
+        {data[imgKey] ? (
+          <img src={data[imgKey]} alt={label} className="w-full h-full object-cover" />
+        ) : (
+          <div className="text-center text-gray-500">
+            <Icon className="mx-auto mb-2" size={24} />
+            <span className="text-xs">{label}</span>
+          </div>
+        )}
+      </label>
+    </div>
+  );
+
+  const DocUpload = ({ docKey }) => (
+    <div className="flex justify-center">
+      <input
+        type="file"
+        id={`upload-${docKey}`}
+        accept="image/*"
+        onChange={(e) => handleFileUpload(docKey, e)}
+        className="hidden"
+      />
+      <label
+        htmlFor={`upload-${docKey}`}
+        className="w-12 h-12 border-2 border-orange-400 rounded flex items-center justify-center cursor-pointer hover:bg-orange-50 transition-colors overflow-hidden"
+      >
+        {data[docKey] ? (
+          <img src={data[docKey]} alt="Documento" className="w-full h-full object-cover" />
+        ) : (
+          <FileText size={20} className="text-orange-500" />
+        )}
+      </label>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-orange-400 p-4">
+      <div className="fixed top-4 right-4 bg-gray-800 text-white px-4 py-2 rounded-full text-sm z-50 shadow-lg flex items-center gap-2">
+        {loading && <Loader className="animate-spin" size={16} />}
+        {status}
+      </div>
+
+      <div className="max-w-6xl mx-auto bg-white rounded-lg shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="bg-gray-800 text-white p-8 relative">
+          <div className="absolute top-4 left-4">
+            <input
+              type="file"
+              id="logo-upload"
+              accept="image/*"
+              onChange={(e) => handleFileUpload('logo', e)}
+              className="hidden"
+            />
+            <label
+              htmlFor="logo-upload"
+              className="w-24 h-28 border-4 border-white rounded-lg flex items-center justify-center cursor-pointer hover:border-orange-400 transition-colors overflow-hidden bg-gray-100"
+            >
+              {data.logo ? (
+                <img src={data.logo} alt="Logo" className="w-full h-full object-cover" />
+              ) : (
+                <div className="text-center text-gray-600 text-xs p-2">
+                  🏢<br/>Logo<br/>Empresa
+                </div>
+              )}
+            </label>
+          </div>
+
+          <div className="absolute top-4 right-4">
+            <input
+              type="file"
+              id="photo-upload"
+              accept="image/*"
+              onChange={(e) => handleFileUpload('photo', e)}
+              className="hidden"
+            />
+            <label
+              htmlFor="photo-upload"
+              className="w-24 h-28 border-4 border-white rounded-lg flex items-center justify-center cursor-pointer hover:border-orange-400 transition-colors overflow-hidden bg-gray-100"
+            >
+              {data.photo ? (
+                <img src={data.photo} alt="Empleado" className="w-full h-full object-cover" />
+              ) : (
+                <div className="text-center text-gray-600 text-xs p-2">
+                  📷<br/>Foto<br/>Empleado
+                </div>
+              )}
+            </label>
+          </div>
+
+          <div className="text-center">
+            <h1 className="text-3xl font-bold mb-2">📋 EXPEDIENTE ELECTRÓNICO</h1>
+            <p className="text-gray-300">Sistema de Gestión de Capital Humano - BABEL</p>
+          </div>
+        </div>
+
+        {/* Info Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6 bg-gray-50">
+          <div className="bg-white p-4 rounded-lg border-l-4 border-orange-400 shadow">
+            <div className="text-xs font-bold text-gray-700">NOMBRE:</div>
+            <div className="text-sm">Jorge Emiliano Zárate Gómez</div>
+          </div>
+          <div className="bg-white p-4 rounded-lg border-l-4 border-orange-400 shadow">
+            <div className="text-xs font-bold text-gray-700">No. EMPLEADO:</div>
+            <div className="text-sm">EMP-2025-4321</div>
+          </div>
+          <div className="bg-white p-4 rounded-lg border-l-4 border-orange-400 shadow">
+            <div className="text-xs font-bold text-gray-700">PUESTO:</div>
+            <div className="text-sm">Intern Tech</div>
+          </div>
+          <div className="bg-white p-4 rounded-lg border-l-4 border-orange-400 shadow">
+            <div className="text-xs font-bold text-gray-700">RFC:</div>
+            <div className="text-sm">MIRI020315H7Z</div>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex overflow-x-auto bg-gray-200 px-4">
+          {['trayectoria', 'puesto', 'evaluacion', 'valuacion', 'cierre'].map(tab => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-6 py-3 text-sm whitespace-nowrap transition-colors rounded-t-lg ${
+                activeTab === tab
+                  ? 'bg-white text-gray-800 border-b-4 border-orange-400'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              {tab === 'trayectoria' && '📁 Trayectoria'}
+              {tab === 'puesto' && '💼 Análisis'}
+              {tab === 'evaluacion' && '📊 Evaluación'}
+              {tab === 'valuacion' && '💰 Valuación'}
+              {tab === 'cierre' && '🔒 Cierre'}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab Content */}
+        <div className="p-6">
+          {activeTab === 'trayectoria' && (
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-orange-400 pb-2">
+                📁 EXPEDIENTE DE TRAYECTORIA
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse shadow-lg rounded-lg overflow-hidden">
+                  <thead>
+                    <tr className="bg-orange-400 text-white">
+                      <th className="p-3 text-left">No.</th>
+                      <th className="p-3 text-left">Documento</th>
+                      <th className="p-3 text-left">Aplica</th>
+                      <th className="p-3 text-left">Fecha</th>
+                      <th className="p-3 text-left">Observaciones</th>
+                      <th className="p-3 text-center">Archivo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      { no: 1, doc: 'Evaluación de desempeño', fecha: '7/Mayo/2025', obs: 'Evaluado', key: 'doc1' },
+                      { no: 2, doc: 'Permisos', fecha: '24/Abril/2025', obs: 'Hoja de permiso', key: 'doc2' },
+                      { no: 21, doc: 'Certificado de idiomas', fecha: '7/Mayo/2025', obs: 'Entregado', key: 'doc3' },
+                      { no: 25, doc: 'Solicitud de Laboratorio', fecha: '24/Abril/2025', obs: 'Entregado', key: 'doc4' },
+                      { no: 26, doc: 'Prueba de COVID', fecha: '24/Abril/2025', obs: 'Hoja de resultado', key: 'doc5' },
+                    ].map((row) => (
+                      <tr key={row.no} className="border-b hover:bg-orange-50">
+                        <td className="p-3">{row.no}</td>
+                        <td className="p-3">{row.doc}</td>
+                        <td className="p-3 text-green-600 font-bold">✓</td>
+                        <td className="p-3">{row.fecha}</td>
+                        <td className="p-3">{row.obs}</td>
+                        <td className="p-3"><DocUpload docKey={row.key} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'evaluacion' && (
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-orange-400 pb-2">
+                📊 EVALUACIÓN DE DESEMPEÑO
+              </h2>
+              <div className="bg-gradient-to-r from-orange-400 to-orange-500 text-white p-6 rounded-lg mb-6 text-center">
+                <div className="text-5xl font-bold">64/65</div>
+                <div className="text-lg">Puntuación Total - Excelente Desempeño</div>
+              </div>
+
+              <h3 className="text-lg font-bold text-orange-500 mb-4">FIRMAS</h3>
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="bg-gray-50 p-6 rounded-lg text-center">
+                  <label className="font-bold text-gray-700 block mb-3">FIRMA DEL EVALUADOR</label>
+                  <ImageUpload id="sig1-upload" label="✍️ Click para firmar" imgKey="sig1" icon={Camera} />
+                  <div className="mt-3 pt-3 border-t-2 border-gray-700 text-sm">Pineda Mendoza Fernando</div>
+                </div>
+                <div className="bg-gray-50 p-6 rounded-lg text-center">
+                  <label className="font-bold text-gray-700 block mb-3">FIRMA DEL EMPLEADO</label>
+                  <ImageUpload id="sig2-upload" label="✍️ Click para firmar" imgKey="sig2" icon={Camera} />
+                  <div className="mt-3 pt-3 border-t-2 border-gray-700 text-sm">Jorge Emiliano Zárate Gómez</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'valuacion' && (
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-orange-400 pb-2">
+                💰 VALUACIÓN DEL PUESTO
+              </h2>
+              <table className="w-full border-collapse shadow-lg rounded-lg overflow-hidden">
+                <thead>
+                  <tr className="bg-orange-400 text-white">
+                    <th className="p-3 text-center">EVALUACIÓN</th>
+                    <th className="p-3 text-center">PUNTUACIÓN</th>
+                    <th className="p-3 text-center">SUGERENCIA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="bg-green-100 hover:bg-green-200">
+                    <td className="p-3 font-bold text-center">EXCELENTE</td>
+                    <td className="p-3 text-center">35/65</td>
+                    <td className="p-3 text-center">Mejorar el desempeño en las opciones no acertadas</td>
+                  </tr>
+                  <tr className="bg-yellow-100 hover:bg-yellow-200">
+                    <td className="p-3 font-bold text-center">REGULAR</td>
+                    <td className="p-3 text-center">0/39</td>
+                    <td className="p-3 text-center">Requiere capacitación</td>
+                  </tr>
+                  <tr className="bg-red-100 hover:bg-red-200">
+                    <td className="p-3 font-bold text-center">MALO</td>
+                    <td className="p-3 text-center">0/13</td>
+                    <td className="p-3 text-center">No apto para el trabajo</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {activeTab === 'cierre' && (
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-orange-400 pb-2">
+                🔒 EXPEDIENTE DE CIERRE
+              </h2>
+              <div className="overflow-x-auto mb-6">
+                <table className="w-full border-collapse shadow-lg rounded-lg overflow-hidden">
+                  <thead>
+                    <tr className="bg-orange-400 text-white">
+                      <th className="p-3 text-left">No.</th>
+                      <th className="p-3 text-left">Documento</th>
+                      <th className="p-3 text-left">Fecha</th>
+                      <th className="p-3 text-center">Archivo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      { no: 3, doc: 'Permiso definido', fecha: '20/05/2025', key: 'doc6' },
+                      { no: 4, doc: 'Carta de solicitud', fecha: '28/05/2025', key: 'doc7' },
+                      { no: 5, doc: 'Carta de respuesta', fecha: '30/05/2025', key: 'doc8' },
+                      { no: 15, doc: 'Devolución de resguardos', fecha: '30/05/2025', key: 'doc9' },
+                      { no: 22, doc: 'Hoja de no adeudo', fecha: '30/05/2025', key: 'doc10' },
+                      { no: 23, doc: 'Entrega de credencial', fecha: '30/05/2025', key: 'doc11' },
+                    ].map((row) => (
+                      <tr key={row.no} className="border-b hover:bg-orange-50">
+                        <td className="p-3">{row.no}</td>
+                        <td className="p-3">{row.doc}</td>
+                        <td className="p-3">{row.fecha}</td>
+                        <td className="p-3"><DocUpload docKey={row.key} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <h3 className="text-lg font-bold text-orange-500 mb-4">FIRMAS DE AUTORIZACIÓN</h3>
+              <div className="grid md:grid-cols-3 gap-4">
+                {[
+                  { label: 'EVALUADOR', name: 'Jhoana Michelle De Jesus Palma', key: 'sig3' },
+                  { label: 'JEFE DIRECTO', name: 'Gabriel Alejandro Fuentes Riveras', key: 'sig4' },
+                  { label: 'AUTORIZA', name: 'María Sofía Freije Novak', key: 'sig5' },
+                ].map((sig) => (
+                  <div key={sig.key} className="bg-gray-50 p-4 rounded-lg text-center">
+                    <label className="font-bold text-gray-700 text-sm block mb-2">{sig.label}</label>
+                    <ImageUpload id={`${sig.key}-upload`} label="✍️ Firmar" imgKey={sig.key} icon={Camera} />
+                    <div className="mt-2 pt-2 border-t-2 border-gray-700 text-xs">{sig.name}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'puesto' && (
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-orange-400 pb-2">
+                💼 ANÁLISIS DEL PUESTO
+              </h2>
+              <div className="bg-gray-50 p-6 rounded-lg space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div><span className="font-bold">Empresa:</span> BABEL</div>
+                  <div><span className="font-bold">Puesto:</span> Intern Tech</div>
+                  <div><span className="font-bold">Nivel:</span> Becario</div>
+                  <div><span className="font-bold">Sueldo:</span> $9,500</div>
+                </div>
+                <div className="mt-6">
+                  <h3 className="font-bold text-orange-500 mb-2">OBJETIVO DEL PUESTO</h3>
+                  <p className="text-gray-700">Apoyar en el desarrollo, implementación y mantenimiento de soluciones tecnológicas innovadoras que contribuyan a los procesos de transformación digital de los clientes de Babel.</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
